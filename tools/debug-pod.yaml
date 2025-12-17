@@ -1,0 +1,42 @@
+# Debug Pod with Network Tools
+# Use this for network troubleshooting
+#
+# Usage:
+#   kubectl apply -f debug-pod.yaml
+#   kubectl exec -it debug-pod -- /bin/bash
+#
+# Available tools:
+#   curl, wget, dig, nslookup, ping, traceroute,
+#   netstat, ss, tcpdump, iperf, and more
+#
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-pod
+  labels:
+    app: debug
+spec:
+  containers:
+  - name: netshoot
+    image: nicolaka/netshoot
+    command: ["sleep", "infinity"]
+    securityContext:
+      capabilities:
+        add:
+          - NET_ADMIN
+          - NET_RAW
+
+# Alternative: BusyBox (smaller, fewer tools)
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-busybox
+  labels:
+    app: debug
+spec:
+  containers:
+  - name: busybox
+    image: busybox:1.36
+    command: ["sleep", "infinity"]
+

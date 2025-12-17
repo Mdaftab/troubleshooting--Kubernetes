@@ -1,0 +1,68 @@
+# Solution: Missing Secret
+#
+# ERROR FOUND:
+# Pod references secrets that don't exist
+#
+# FIX: Create the required secrets
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+type: Opaque
+data:
+  password: c3VwZXJzZWNyZXQxMjM=    # base64 of "supersecret123"
+  username: ZGJhZG1pbg==            # base64 of "dbadmin"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: api-secrets
+type: Opaque
+stringData:                          # stringData = plain text (auto-encoded)
+  key: my-api-key-12345
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: secret-app
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    env:
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: db-credentials     # ✅ Now exists
+          key: password
+    - name: API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: api-secrets        # ✅ Now exists
+          key: key
+
+# TROUBLESHOOTING COMMANDS:
+#
+# 1. Check pod events:
+#    kubectl describe pod secret-app
+#    → "secret 'db-credentials' not found"
+#
+# 2. Check secrets:
+#    kubectl get secrets
+#    → Secrets not listed
+#
+# 3. Create secrets:
+#    kubectl create secret generic db-credentials --from-literal=password=supersecret123
+#    kubectl create secret generic api-secrets --from-literal=key=my-api-key-12345
+#
+# 4. Verify secret content:
+#    kubectl get secret db-credentials -o jsonpath='{.data.password}' | base64 -d
+#
+# ENCODING SECRETS:
+# echo -n "supersecret123" | base64
+# → c3VwZXJzZWNyZXQxMjM=
+#
+# Or use stringData (auto-encodes for you)
+

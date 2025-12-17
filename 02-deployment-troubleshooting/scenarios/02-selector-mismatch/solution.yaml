@@ -1,0 +1,47 @@
+# Solution: Selector Mismatch
+#
+# ERROR FOUND:
+# selector.matchLabels: app=my-application
+# template.metadata.labels: app=myapplication
+# These don't match! (hyphen vs no hyphen)
+#
+# FIX: Make labels consistent
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: broken-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: my-application      # ✅ These must match
+  template:
+    metadata:
+      labels:
+        app: my-application    # ✅ Now they match!
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25.3
+        ports:
+        - containerPort: 80
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl get deployment broken-app -o yaml | grep -A5 selector
+#    → Shows selector labels
+#
+# 2. kubectl get deployment broken-app -o yaml | grep -A10 template:
+#    → Shows template labels
+#
+# 3. Compare the two - they must match exactly!
+#
+# KEY INSIGHT:
+# The selector is IMMUTABLE after deployment creation.
+# If you get this wrong, you must delete and recreate the deployment.
+#
+# VALIDATION TIP:
+# kubectl apply -f manifest.yaml --dry-run=server
+# This will catch the mismatch before applying!
+

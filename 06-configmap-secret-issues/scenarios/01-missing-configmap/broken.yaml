@@ -1,0 +1,24 @@
+# Broken ConfigMap Scenario
+# Pod references a ConfigMap that doesn't exist
+apiVersion: v1
+kind: Pod
+metadata:
+  name: config-app
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    env:
+    - name: APP_CONFIG
+      valueFrom:
+        configMapKeyRef:
+          name: app-settings       # 🔴 This ConfigMap doesn't exist!
+          key: config_value
+    volumeMounts:
+    - name: config-vol
+      mountPath: /etc/app-config
+  volumes:
+  - name: config-vol
+    configMap:
+      name: app-settings           # 🔴 Same missing ConfigMap
+

@@ -1,0 +1,45 @@
+# ═══════════════════════════════════════════════════════════════════
+# EXERCISE: Spot the Errors in this Service
+# ═══════════════════════════════════════════════════════════════════
+# There are 5 errors in this manifest. Can you find them all?
+# 
+# HINTS:
+# - Check naming conventions
+# - Check selectors
+# - Check ports
+# - Check service type configuration
+# 
+# Don't look at answers.md until you've found all 5!
+# ═══════════════════════════════════════════════════════════════════
+
+# First, here's the Pod this Service should target:
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend-pod
+  labels:
+    app: backend-api
+    tier: backend
+spec:
+  containers:
+  - name: api
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 8080
+
+# Now find the errors in this Service:
+---
+apiVersion: v1
+kind: service                        # Error 1: ???
+metadata:
+  name: Backend_Service              # Error 2: ???
+spec:
+  type: NodePort
+  selector:
+    app: backend                     # Error 3: ???
+  ports:
+  - port: 80
+    targetPort: 80                   # Error 4: ???
+    nodePort: 8080                   # Error 5: ???
+

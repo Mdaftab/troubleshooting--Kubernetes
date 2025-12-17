@@ -1,0 +1,225 @@
+# ═══════════════════════════════════════════════════════════════════
+# COMMON KUBERNETES MANIFEST MISTAKES
+# ═══════════════════════════════════════════════════════════════════
+# This file shows what NOT to do, with explanations.
+# Study these patterns to avoid them in your manifests!
+# ═══════════════════════════════════════════════════════════════════
+
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 1: Using :latest tag
+# ───────────────────────────────────────────────────────────────────
+# Bad:
+# image: nginx:latest
+# image: nginx           # Defaults to :latest
+#
+# Why it's bad:
+# - Not reproducible (different results over time)
+# - Can't rollback to specific version
+# - No audit trail
+#
+# ✅ Good:
+# image: nginx:1.25.3
+# image: nginx@sha256:abc123...
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 2: Selector doesn't match template labels
+# ───────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mismatch-example
+spec:
+  selector:
+    matchLabels:
+      app: my-app           # ← Says "my-app"
+  template:
+    metadata:
+      labels:
+        app: myapp          # ← Says "myapp" (DIFFERENT!)
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25.3
+
+# This deployment will FAIL because selector can't find its pods!
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 3: No resource limits
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-limits
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    # NO resources section = BAD
+    # Pod can consume unlimited resources, starving other pods
+
+# ✅ Always set resources:
+# resources:
+#   requests:
+#     memory: "128Mi"
+#     cpu: "100m"
+#   limits:
+#     memory: "256Mi"
+#     cpu: "500m"
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 4: Requests greater than limits
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-resources
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    resources:
+      requests:
+        memory: "512Mi"     # Request is HIGHER than limit!
+      limits:
+        memory: "256Mi"     # This will fail validation
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 5: Port as string instead of integer
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Pod
+metadata:
+  name: string-port
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    ports:
+    - containerPort: "80"   # ← String (wrong!)
+    # Should be:
+    # - containerPort: 80   # ← Integer (correct!)
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 6: No probes
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-probes
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    # No livenessProbe = Kubernetes won't restart stuck containers
+    # No readinessProbe = Traffic sent to unready containers
+
+# ✅ Always include probes for production:
+# livenessProbe:
+#   httpGet:
+#     path: /healthz
+#     port: 80
+# readinessProbe:
+#   httpGet:
+#     path: /ready
+#     port: 80
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 7: Wrong probe port/path
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-probes
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+    livenessProbe:
+      httpGet:
+        path: /healthz      # ← Path doesn't exist in nginx!
+        port: 8080          # ← Wrong port! Nginx listens on 80
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 8: Service targetPort doesn't match containerPort
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: wrong-targetport
+spec:
+  selector:
+    app: myapp
+  ports:
+  - port: 80
+    targetPort: 8080        # ← Container listens on 80, not 8080!
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 9: Invalid name (not DNS-compatible)
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Pod
+metadata:
+  name: My_Pod_Name         # ← Invalid! No uppercase, no underscores
+  # Valid names: my-pod-name, my.pod.name, mypodname
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 10: NodePort out of range
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: bad-nodeport
+spec:
+  type: NodePort
+  ports:
+  - port: 80
+    nodePort: 8080          # ← Invalid! Must be 30000-32767
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 11: Secrets in ConfigMap
+# ───────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bad-config
+data:
+  database_url: "postgres://localhost/db"
+  database_password: "mysupersecretpassword"  # ← NEVER put secrets here!
+
+# ✅ Use Secret for sensitive data:
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: db-secret
+# type: Opaque
+# stringData:
+#   password: "mysupersecretpassword"
+
+---
+# ───────────────────────────────────────────────────────────────────
+# ❌ MISTAKE 12: Single replica in production
+# ───────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: single-replica
+spec:
+  replicas: 1               # ← Single point of failure!
+  selector:
+    matchLabels:
+      app: critical-app
+
+# ✅ For production, use replicas: 3 (or more)
+

@@ -1,0 +1,54 @@
+# Solution: No Endpoints
+#
+# ERROR FOUND:
+# Pod label: app=web-server
+# Service selector: app=webserver
+# They don't match! (hyphen vs no hyphen)
+#
+# FIX: Make them consistent
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-pod
+  labels:
+    app: web-server     # ✅ Keep this
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-service
+spec:
+  selector:
+    app: web-server     # ✅ Fixed: now matches pod label
+  ports:
+  - port: 80
+    targetPort: 80
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl get endpoints my-service
+#    → Shows <none> (no endpoints!)
+#
+# 2. kubectl describe svc my-service
+#    → Shows selector: app=webserver
+#
+# 3. kubectl get pods --show-labels
+#    → Shows pod has label app=web-server
+#
+# 4. Compare: webserver ≠ web-server
+#
+# VERIFICATION:
+# kubectl get endpoints my-service
+# → Now shows: 10.244.x.x:80 (pod IP)
+#
+# kubectl run test --rm -it --image=busybox -- wget -qO- http://my-service
+# → Returns nginx welcome page
+

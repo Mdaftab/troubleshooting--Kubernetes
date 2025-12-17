@@ -1,0 +1,45 @@
+# LoadBalancer Service - External access via cloud provider LB
+# Use for: Production, internet-facing applications
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-loadbalancer
+  labels:
+    app: web
+  annotations:
+    # Cloud provider specific annotations
+    # AWS:
+    # service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    # service.beta.kubernetes.io/aws-load-balancer-internal: "true"
+    # GCP:
+    # cloud.google.com/load-balancer-type: "Internal"
+spec:
+  type: LoadBalancer
+  selector:
+    app: web
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+  - name: https
+    port: 443
+    targetPort: 8443
+
+  # Optional: Specify a load balancer IP (if supported)
+  # loadBalancerIP: 203.0.113.10
+
+  # Optional: Restrict source IPs
+  # loadBalancerSourceRanges:
+  # - 10.0.0.0/8
+  # - 192.168.0.0/16
+
+  # Preserve client IP (default is Cluster which may NAT)
+  externalTrafficPolicy: Local
+
+# ACCESS:
+# kubectl get svc web-loadbalancer
+# → EXTERNAL-IP column shows the assigned load balancer IP
+#
+# With Minikube (simulates LoadBalancer):
+# minikube tunnel (run in separate terminal)
+

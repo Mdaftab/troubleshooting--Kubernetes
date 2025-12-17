@@ -1,0 +1,57 @@
+# Solution: Wrong Port
+#
+# ERROR FOUND:
+# Container listens on port 80
+# Service targetPort is 8080
+# Traffic goes to wrong port!
+#
+# FIX: Match targetPort to container port
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: port-app
+  labels:
+    app: port-app
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80       # App listens on 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: port-svc
+spec:
+  selector:
+    app: port-app
+  ports:
+  - port: 80                  # Service external port (what clients use)
+    targetPort: 80            # ✅ Fixed: matches container port
+
+# PORT CONFIGURATION EXPLAINED:
+#
+#  Client         Service          Pod
+#    │              │               │
+#    └──► port:80 ──┼──► targetPort:80 ──► containerPort:80 ──► App
+#                   │                                           │
+#                   │                                           ▼
+#                   │                                    nginx listening
+#                                                        on port 80
+#
+# TROUBLESHOOTING COMMANDS:
+#
+# 1. Check what port the app listens on:
+#    kubectl exec port-app -- netstat -tlnp
+#    OR
+#    kubectl exec port-app -- ss -tlnp
+#
+# 2. Check service targetPort:
+#    kubectl get svc port-svc -o yaml | grep -A5 ports
+#
+# 3. Test connection directly to pod (bypassing service):
+#    kubectl exec port-app -- curl localhost:80
+

@@ -1,0 +1,15 @@
+# Broken Pod - ImagePullBackOff Scenario
+# There are intentional errors in this manifest!
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-app
+  labels:
+    app: web-app
+spec:
+  containers:
+  - name: nginx
+    image: ngnix:latst    # 🔴 Can you spot the errors?
+    ports:
+    - containerPort: 80
+

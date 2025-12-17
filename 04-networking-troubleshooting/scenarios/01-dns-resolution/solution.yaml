@@ -1,0 +1,53 @@
+# Solution: DNS Resolution
+#
+# ERROR FOUND:
+# dnsPolicy: "None" with external nameservers disables cluster DNS
+# Pod can't resolve kubernetes service names
+#
+# FIX: Use default cluster DNS (ClusterFirst)
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dns-fixed-pod
+  labels:
+    app: dns-test
+spec:
+  containers:
+  - name: busybox
+    image: busybox:1.36
+    command: ["sleep", "3600"]
+  dnsPolicy: "ClusterFirst"   # ✅ Default - uses cluster DNS
+  # Remove custom dnsConfig to use cluster defaults
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dns-test-service
+spec:
+  selector:
+    app: some-app
+  ports:
+  - port: 80
+
+# TROUBLESHOOTING COMMANDS:
+#
+# 1. Test DNS resolution from pod:
+#    kubectl exec dns-broken-pod -- nslookup kubernetes
+#    → FAILS with broken config
+#
+# 2. Check pod's DNS config:
+#    kubectl exec dns-broken-pod -- cat /etc/resolv.conf
+#    → Shows 8.8.8.8 (wrong!)
+#
+# 3. Check CoreDNS is running:
+#    kubectl get pods -n kube-system -l k8s-app=kube-dns
+#
+# DNS POLICIES:
+# - ClusterFirst: Use cluster DNS, fall back to upstream
+# - ClusterFirstWithHostNet: For hostNetwork pods
+# - Default: Inherit from node
+# - None: Custom DNS only (requires dnsConfig)
+

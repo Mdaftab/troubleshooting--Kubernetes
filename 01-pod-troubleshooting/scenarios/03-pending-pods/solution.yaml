@@ -1,0 +1,50 @@
+# Solution: Pending Pods
+#
+# ERROR FOUND:
+# Resource requests (64Gi memory, 32 CPU) exceed available node capacity
+# Minikube typically has 4-8GB RAM and 2-4 CPUs
+#
+apiVersion: v1
+kind: Pod
+metadata:
+  name: resource-hog
+  labels:
+    app: resource-hog
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+    resources:
+      requests:
+        memory: "128Mi"     # ✅ Reasonable request
+        cpu: "100m"         # ✅ 100 millicores = 0.1 CPU
+      limits:
+        memory: "256Mi"
+        cpu: "500m"
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl get pods
+#    → Shows Pending status
+#
+# 2. kubectl describe pod resource-hog
+#    → Events show: "0/1 nodes are available: 1 Insufficient cpu, 
+#       1 Insufficient memory."
+#
+# 3. Check node capacity:
+#    kubectl describe nodes | grep -A 10 "Capacity:"
+#    kubectl describe nodes | grep -A 10 "Allocatable:"
+#
+# 4. Check what's already allocated:
+#    kubectl describe nodes | grep -A 10 "Allocated resources:"
+#
+# KEY INSIGHT:
+# Pods stay Pending when the scheduler can't find a node that meets requirements.
+# Always ensure resource requests fit within node capacity minus system overhead.
+#
+# RESOURCE UNITS:
+# CPU: 1 = 1 vCPU/Core, 100m = 0.1 CPU (millicores)
+# Memory: Mi = Mebibytes, Gi = Gibibytes
+

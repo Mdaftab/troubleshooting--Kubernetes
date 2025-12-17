@@ -1,0 +1,27 @@
+# Broken Pod - Probe Failure Scenario
+# There are intentional errors in this manifest!
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-app
+  labels:
+    app: probe-app
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+    livenessProbe:
+      httpGet:
+        path: /healthzz    # 🔴 This endpoint doesn't exist in nginx!
+        port: 80
+      initialDelaySeconds: 3
+      periodSeconds: 3
+    readinessProbe:
+      httpGet:
+        path: /readyy      # 🔴 This endpoint doesn't exist either!
+        port: 8080         # 🔴 Wrong port!
+      initialDelaySeconds: 3
+      periodSeconds: 3
+

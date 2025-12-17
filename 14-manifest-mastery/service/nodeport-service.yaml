@@ -1,0 +1,29 @@
+# NodePort Service - Accessible via Node IP + Port
+# Use for: Development, testing, direct node access
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-nodeport
+  labels:
+    app: frontend
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+  - name: http
+    port: 80                     # Internal cluster port
+    targetPort: 3000             # Container port
+    nodePort: 30080              # External port (range: 30000-32767)
+                                 # If omitted, K8s assigns automatically
+
+# ACCESS METHODS:
+# 1. External: http://<node-ip>:30080
+# 2. Internal: http://frontend-nodeport:80
+#
+# With Minikube:
+# minikube service frontend-nodeport --url
+#
+# PORT FLOW:
+# External:30080 → NodePort → ClusterIP:80 → targetPort:3000 → Container
+

@@ -1,0 +1,50 @@
+# ═══════════════════════════════════════════════════════════════════
+# EXERCISE: Spot the Errors in this Deployment
+# ═══════════════════════════════════════════════════════════════════
+# There are 7 errors in this manifest. Can you find them all?
+# 
+# HINTS:
+# - Check naming conventions
+# - Check selectors and labels
+# - Check image tags
+# - Check port types
+# - Check resource values
+# - Check probe paths
+# 
+# Don't look at answers.md until you've found all 7!
+# ═══════════════════════════════════════════════════════════════════
+
+apiVersion: apps/v1
+kind: deployment                    # Error 1: ???
+metadata:
+  name: Web_Application             # Error 2: ???
+  labels:
+    app: webapp
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web-application          # Error 3: ???
+  template:
+    metadata:
+      labels:
+        app: webapp
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:latest          # Error 4: ???
+        ports:
+        - containerPort: "80"        # Error 5: ???
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "500m"
+          limits:
+            memory: "128Mi"          # Error 6: ???
+            cpu: "250m"
+        livenessProbe:
+          httpGet:
+            path: /healthcheck       # Error 7: ???
+            port: 8080
+          initialDelaySeconds: 5
+

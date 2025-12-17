@@ -1,0 +1,22 @@
+# Broken Secret Scenario
+# Pod references a Secret that doesn't exist
+apiVersion: v1
+kind: Pod
+metadata:
+  name: secret-app
+spec:
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    env:
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: db-credentials     # 🔴 This Secret doesn't exist!
+          key: password
+    - name: API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: api-secrets        # 🔴 This Secret also doesn't exist!
+          key: key
+

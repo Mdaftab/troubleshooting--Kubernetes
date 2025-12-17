@@ -1,0 +1,53 @@
+# Solution: OOMKilled
+#
+# ERROR FOUND:
+# Application tries to allocate 250MB but memory limit is 100MB
+# Kubernetes kills the container when it exceeds the limit
+#
+# FIX: Increase memory limit to accommodate the application's needs
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: memory-hog
+  labels:
+    app: memory-hog
+spec:
+  containers:
+  - name: memory-consumer
+    image: polinux/stress
+    command: ["stress"]
+    args: ["--vm", "1", "--vm-bytes", "150M", "--vm-hang", "1"]  # ✅ Reduced to 150MB
+    resources:
+      limits:
+        memory: "256Mi"   # ✅ Increased limit
+      requests:
+        memory: "128Mi"
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl get pods
+#    → Shows OOMKilled status
+#
+# 2. kubectl describe pod memory-hog
+#    → Last State: Terminated
+#       Reason: OOMKilled
+#       Exit Code: 137
+#
+# 3. kubectl top pod memory-hog (if metrics-server enabled)
+#    → Shows actual memory usage
+#
+# KEY INSIGHTS:
+# 
+# Exit Code 137 = 128 + 9 (SIGKILL) = Container was killed by OOM
+# Exit Code 143 = 128 + 15 (SIGTERM) = Container was gracefully terminated
+#
+# OOMKilled happens when:
+# - Container exceeds its memory LIMIT
+# - Node runs out of memory (then lowest priority pods are killed)
+#
+# BEST PRACTICES:
+# - Set realistic memory limits based on actual usage
+# - Use monitoring to understand application memory patterns
+# - Consider memory requests for guaranteed QoS
+

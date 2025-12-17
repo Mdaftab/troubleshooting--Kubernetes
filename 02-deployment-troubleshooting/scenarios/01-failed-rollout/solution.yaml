@@ -1,0 +1,65 @@
+# Solution: Failed Rollout
+#
+# ERROR FOUND:
+# Image "nginx:does-not-exist-v999" doesn't exist
+# Combined with maxUnavailable: 0, the deployment can't roll forward
+# because new pods fail, and it can't terminate old pods
+#
+# FIX: Use a valid image
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-deploy
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1    # ✅ Allow some unavailability for smoother rollouts
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25.3    # ✅ Valid image
+        ports:
+        - containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl rollout status deployment/web-deploy
+#    → Shows rollout is stuck
+#
+# 2. kubectl get rs
+#    → Shows two ReplicaSets (old and new)
+#
+# 3. kubectl get pods
+#    → New pods show ImagePullBackOff
+#
+# 4. kubectl describe deployment web-deploy
+#    → Events show progress stuck
+#
+# TO RECOVER FROM A BAD ROLLOUT:
+#
+# Option 1: Fix the issue (update to valid image)
+# kubectl set image deployment/web-deploy nginx=nginx:1.25.3
+#
+# Option 2: Rollback to previous version
+# kubectl rollout undo deployment/web-deploy
+#
+# Option 3: Rollback to specific revision
+# kubectl rollout history deployment/web-deploy
+# kubectl rollout undo deployment/web-deploy --to-revision=1
+

@@ -1,0 +1,26 @@
+# ClusterIP Service - Internal cluster access only (default type)
+# Use for: Backend services, databases, internal APIs
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  labels:
+    app: backend
+spec:
+  type: ClusterIP                # Default type - internal only
+  selector:
+    app: backend                 # Routes to pods with this label
+  ports:
+  - name: http
+    port: 80                     # Service port (what clients connect to)
+    targetPort: 8080             # Container port (where app listens)
+    protocol: TCP
+  - name: grpc
+    port: 9090
+    targetPort: 9090
+
+# ACCESS METHODS:
+# 1. From same namespace: http://backend-service:80
+# 2. From other namespace: http://backend-service.namespace:80
+# 3. Full DNS: http://backend-service.namespace.svc.cluster.local:80
+

@@ -1,0 +1,67 @@
+# Solution: Probe Failures
+#
+# ERRORS FOUND:
+# 1. livenessProbe path "/healthzz" doesn't exist - nginx returns 404
+# 2. readinessProbe path "/readyy" doesn't exist
+# 3. readinessProbe port 8080 is wrong - nginx listens on 80
+#
+# FIX: Use existing nginx endpoints and correct port
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-app
+  labels:
+    app: probe-app
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+    livenessProbe:
+      httpGet:
+        path: /           # ✅ Root path exists and returns 200
+        port: 80          # ✅ Correct port
+      initialDelaySeconds: 10  # ✅ Give app time to start
+      periodSeconds: 10
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /           # ✅ Root path exists
+        port: 80          # ✅ Correct port
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 3
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl describe pod probe-app
+#    → Events show: "Liveness probe failed: HTTP probe failed with statuscode: 404"
+#
+# 2. kubectl exec probe-app -- curl localhost:80/healthzz
+#    → Returns 404
+#
+# 3. kubectl exec probe-app -- curl localhost:80/
+#    → Returns 200 with nginx welcome page
+#
+# PROBE TYPES:
+# 
+# Liveness Probe - Is the container alive?
+#   → Failure: Container is KILLED and RESTARTED
+#   → Use for: Detecting deadlocks, hung processes
+#
+# Readiness Probe - Is the container ready to receive traffic?
+#   → Failure: Pod removed from Service endpoints (no traffic)
+#   → Use for: Waiting for startup, checking dependencies
+#
+# Startup Probe - Has the container started successfully?
+#   → Failure: Container is KILLED
+#   → Use for: Slow-starting containers
+#
+# BEST PRACTICES:
+# - Use different endpoints for liveness vs readiness
+# - Set initialDelaySeconds appropriately for slow-starting apps
+# - Liveness checks should be lightweight (avoid database checks)
+# - Readiness can check dependencies
+

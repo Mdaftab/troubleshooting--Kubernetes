@@ -1,0 +1,79 @@
+# Solution: Forbidden Error
+#
+# ERROR FOUND:
+# Role only grants access to configmaps, not pods
+# ServiceAccount can't list pods
+#
+# FIX: Update Role to include pods permission
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rbac-test
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-sa
+  namespace: rbac-test
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-role
+  namespace: rbac-test
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list"]
+- apiGroups: [""]
+  resources: ["pods"]          # ✅ Added pods permission
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods/log"]      # ✅ Added pod logs permission
+  verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: app-rolebinding
+  namespace: rbac-test
+subjects:
+- kind: ServiceAccount
+  name: app-sa
+  namespace: rbac-test
+roleRef:
+  kind: Role
+  name: app-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rbac-test-pod
+  namespace: rbac-test
+spec:
+  serviceAccountName: app-sa
+  containers:
+  - name: kubectl
+    image: bitnami/kubectl:latest
+    command: ["sleep", "3600"]
+
+# TROUBLESHOOTING COMMANDS:
+#
+# 1. Test permissions:
+#    kubectl auth can-i list pods --as=system:serviceaccount:rbac-test:app-sa -n rbac-test
+#    → no (before fix)
+#    → yes (after fix)
+#
+# 2. Check what SA can do:
+#    kubectl auth can-i --list --as=system:serviceaccount:rbac-test:app-sa -n rbac-test
+#
+# 3. Describe role to see permissions:
+#    kubectl describe role app-role -n rbac-test
+#
+# 4. Test from the pod:
+#    kubectl exec -n rbac-test rbac-test-pod -- kubectl get pods -n rbac-test
+#    → Lists pods (after fix)
+

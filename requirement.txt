@@ -1,0 +1,61 @@
+# Kubernetes Troubleshooting Lab - Project Requirements
+
+## Project Overview
+A comprehensive hands-on Kubernetes troubleshooting practice environment using Minikube.
+
+## Goals
+1. Master Kubernetes troubleshooting through practical, real-world scenarios
+2. Learn to quickly identify and resolve common Kubernetes issues
+3. Understand Kubernetes manifest structures and best practices
+4. Build debugging muscle memory with essential kubectl commands
+5. Practice pre-deployment validation to prevent issues
+
+## Target Audience
+- DevOps Engineers preparing for CKA/CKAD certification
+- Developers working with Kubernetes
+- SREs managing Kubernetes clusters
+- Anyone wanting to improve K8s troubleshooting skills
+
+## Technical Requirements
+- Minikube (v1.30+)
+- kubectl (v1.27+)
+- Docker Desktop
+- 8GB RAM minimum (16GB recommended)
+- 4 CPU cores minimum
+
+## Sections Covered
+
+### Troubleshooting Scenarios
+1. Pod Troubleshooting (ImagePullBackOff, CrashLoopBackOff, Pending, OOMKilled, Probes)
+2. Deployment Troubleshooting (Failed rollouts, stuck updates, selectors)
+3. Service Troubleshooting (No endpoints, selector mismatch, ports)
+4. Networking Troubleshooting (DNS, Network Policies, connectivity)
+5. Storage Troubleshooting (PVC pending, mount failures, access modes)
+6. ConfigMap/Secret Issues (Missing configs, env injection, volume mounts)
+7. RBAC Troubleshooting (Forbidden errors, ServiceAccount, Roles)
+8. Resource Troubleshooting (Quotas, LimitRanges, scheduling)
+9. Ingress Troubleshooting (Controller issues, TLS, routing)
+10. Node Troubleshooting (NotReady, disk/memory pressure)
+11. Logging & Monitoring (Container logs, events, metrics)
+12. Jobs & CronJobs (Failed jobs, scheduling issues)
+13. StatefulSet Issues (Ordering, headless services)
+
+### Learning Resources
+14. Manifest Mastery - Complete manifest anatomy guides
+15. Manifest Validation - Pre-deployment checklists and tools
+
+## Success Criteria
+- Complete all troubleshooting scenarios
+- Identify issues without looking at solutions
+- Fix manifests correctly on first attempt
+- Complete each scenario within time limits (as skill improves)
+- Pass validation checks before deployment
+
+## Best Practices Enforced
+- Always use specific image tags (never :latest)
+- Set resource requests and limits
+- Configure liveness and readiness probes
+- Use namespaces for isolation
+- Follow DNS naming conventions
+- Validate manifests before applying
+

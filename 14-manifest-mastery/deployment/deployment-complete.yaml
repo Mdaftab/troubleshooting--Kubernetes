@@ -1,0 +1,203 @@
+# Complete Deployment - Production-ready template
+# This template includes all recommended configurations
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: production-app
+  namespace: production
+  labels:
+    app: production-app
+    version: v1.0.0
+    environment: production
+  annotations:
+    kubernetes.io/change-cause: "Initial deployment"
+spec:
+  # ═══════════════════════════════════════════════════════════════
+  # REPLICA CONFIGURATION
+  # ═══════════════════════════════════════════════════════════════
+  replicas: 3                          # Run 3 instances for HA
+
+  # ═══════════════════════════════════════════════════════════════
+  # SELECTOR - Must match template.metadata.labels
+  # ═══════════════════════════════════════════════════════════════
+  selector:
+    matchLabels:
+      app: production-app
+
+  # ═══════════════════════════════════════════════════════════════
+  # UPDATE STRATEGY
+  # ═══════════════════════════════════════════════════════════════
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                      # Max 1 extra pod during update
+      maxUnavailable: 0                # Zero downtime
+
+  # History for rollbacks
+  revisionHistoryLimit: 10
+
+  # ═══════════════════════════════════════════════════════════════
+  # POD TEMPLATE
+  # ═══════════════════════════════════════════════════════════════
+  template:
+    metadata:
+      labels:
+        app: production-app            # Must match selector!
+        version: v1.0.0
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      # ─────────────────────────────────────────────────────────────
+      # SECURITY CONTEXT (Pod-level)
+      # ─────────────────────────────────────────────────────────────
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 2000
+
+      # ─────────────────────────────────────────────────────────────
+      # SERVICE ACCOUNT
+      # ─────────────────────────────────────────────────────────────
+      serviceAccountName: production-app-sa
+
+      # ─────────────────────────────────────────────────────────────
+      # CONTAINERS
+      # ─────────────────────────────────────────────────────────────
+      containers:
+      - name: app
+        image: myregistry/production-app:v1.0.0
+
+        # PORTS
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        - name: metrics
+          containerPort: 9090
+
+        # ENVIRONMENT VARIABLES
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: APP_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: environment
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: db-password
+
+        # RESOURCES - Critical for production!
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+        # PROBES - Essential for self-healing
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 30       # 5 min to start
+
+        # SECURITY CONTEXT (Container-level)
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+
+        # VOLUME MOUNTS
+        volumeMounts:
+        - name: config
+          mountPath: /etc/app/config
+          readOnly: true
+        - name: secrets
+          mountPath: /etc/app/secrets
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        - name: data
+          mountPath: /data
+
+      # ─────────────────────────────────────────────────────────────
+      # VOLUMES
+      # ─────────────────────────────────────────────────────────────
+      volumes:
+      - name: config
+        configMap:
+          name: app-config
+      - name: secrets
+        secret:
+          secretName: app-secrets
+      - name: tmp
+        emptyDir: {}
+      - name: data
+        persistentVolumeClaim:
+          claimName: app-data-pvc
+
+      # ─────────────────────────────────────────────────────────────
+      # SCHEDULING
+      # ─────────────────────────────────────────────────────────────
+      # Spread across nodes
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: production-app
+
+      # Anti-affinity to spread pods
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: production-app
+              topologyKey: kubernetes.io/hostname
+
+      # ─────────────────────────────────────────────────────────────
+      # TERMINATION
+      # ─────────────────────────────────────────────────────────────
+      terminationGracePeriodSeconds: 60
+
+      # DNS Config
+      dnsPolicy: ClusterFirst
+

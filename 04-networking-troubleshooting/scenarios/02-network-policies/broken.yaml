@@ -1,0 +1,59 @@
+# Network Policy Scenario
+# A NetworkPolicy is blocking all traffic to the backend
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: netpol-test
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend
+  namespace: netpol-test
+  labels:
+    app: frontend
+spec:
+  containers:
+  - name: busybox
+    image: busybox:1.36
+    command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend
+  namespace: netpol-test
+  labels:
+    app: backend
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+  namespace: netpol-test
+spec:
+  selector:
+    app: backend
+  ports:
+  - port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  namespace: netpol-test
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+  - Ingress
+  ingress: []                # 🔴 Empty = deny all ingress!
+

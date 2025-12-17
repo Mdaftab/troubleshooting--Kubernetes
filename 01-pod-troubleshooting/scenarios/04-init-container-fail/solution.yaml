@@ -1,0 +1,57 @@
+# Solution: Init Container Failure
+#
+# ERROR FOUND:
+# Init container was waiting for "database-service" which doesn't exist
+# Options to fix:
+# 1. Create the database-service
+# 2. Remove the init container dependency
+# 3. Fix the init container to not require the service
+#
+# Solution below: Simplified init container that completes successfully
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-app
+  labels:
+    app: init-app
+spec:
+  initContainers:
+  - name: init-setup
+    image: busybox:1.36
+    command: ['sh', '-c', 'echo "Initializing..." && sleep 2 && echo "Init complete!"']  # ✅ Simple init that completes
+  containers:
+  - name: app
+    image: nginx:1.25.3
+    ports:
+    - containerPort: 80
+
+# ALTERNATIVE: If you actually need to wait for a service, create it first:
+# ---
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: database-service
+# spec:
+#   selector:
+#     app: database
+#   ports:
+#   - port: 5432
+
+# TROUBLESHOOTING COMMANDS USED:
+#
+# 1. kubectl get pods
+#    → Shows Init:CrashLoopBackOff or Init:Error
+#
+# 2. kubectl describe pod init-app
+#    → Shows init container status and events
+#
+# 3. kubectl logs init-app -c init-db
+#    → Shows: "waiting for database" messages
+#    → nslookup failures
+#
+# KEY INSIGHT:
+# Init containers run sequentially before main containers.
+# All must complete (exit 0) before main containers start.
+# Use init containers for: setup, waiting for dependencies, migrations
+
